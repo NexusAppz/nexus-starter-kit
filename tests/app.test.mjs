@@ -31,6 +31,25 @@ test('商品: ID から ta・tb を引く', () => {
   assert.equal(app.productKeyOf(p, 'other'), null);
 });
 
+test('価格: 画面に出す値と expectedAmount は、同じ SAMPLE_PRODUCT_*_PRICE から来る(付録 A.0)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const p = app.readSpendProducts(ENV);
+  const shown = app.spendPrices(p);
+  assert.deepEqual(shown, { ta: 10, tb: 30 });
+  for (const key of ['ta', 'tb']) {
+    const intent = app.spendIntent(p[key], 'key-0000');
+    assert.equal(intent.expectedAmount, shown[key], key);
+    assert.equal(intent.productId, p[key].id, key);
+    assert.equal(app.pendingSpendData(intent).expectedAmount, String(shown[key]), key);
+  }
+  // 画面(ページ)は spendPrices を、準備の要求は spendIntent を使う
+  const page = await readFile(new URL('../app/spend/page.tsx', import.meta.url), 'utf8');
+  const prepare = await readFile(new URL('../app/api/nexus/spend/prepare/route.ts', import.meta.url), 'utf8');
+  assert.match(page, /prices=\{spendPrices\(products\)\}/);
+  assert.match(prepare, /pendingSpendData\(spendIntent\(product, newIdempotencyKey\(\)\)\)/);
+  assert.doesNotMatch(prepare, /expectedAmount:/);
+});
+
 test('確認画面の設定: 形を確かめ、問題のある名前だけを返す', () => {
   const ok = {
     NEXUS_BASE_URL: 'https://nexus.example.test',

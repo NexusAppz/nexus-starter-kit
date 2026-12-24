@@ -1,14 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { SpendPrices } from '@/lib/app';
 
 type Product = 'ta' | 'tb';
 const NAMES: Record<Product, string> = { ta: 'おみくじを引く', tb: '機能を解放する' };
 
 // 2 段で送る(7.1): 準備の要求で意図とキーを Cookie に置き、別の要求で消費を送る。
 // 結果の分からない意図が残っていれば、新しく買わずに、同じキーで結果を確かめる(9.3)。
-// 価格・残高は出さない(付録 A.0)。
-export default function SpendPanel({ hasPending, pendingProduct }: { hasPending: boolean; pendingProduct: Product | null }) {
+// ボタンの近くに価格を出す。出す価格は、準備の要求が expectedAmount に入れる値と同じ所から来る(付録 A.0)。
+// 残高は出さない(付録 A.0)。
+export default function SpendPanel({
+  hasPending,
+  pendingProduct,
+  prices,
+}: {
+  hasPending: boolean;
+  pendingProduct: Product | null;
+  prices: SpendPrices;
+}) {
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(hasPending);
   const [message, setMessage] = useState<string | null>(
@@ -60,7 +70,8 @@ export default function SpendPanel({ hasPending, pendingProduct }: { hasPending:
         return;
       case 'failed':
         setPending(false);
-        setMessage(`購入できませんでした(${body.code || 'エラー'})。`);
+        // 出した価格が NEXUS の商品カタログの価格と違った(422。払われていない。8.2)
+        setMessage(body.code === 'price_mismatch' ? '価格が変わりました。ページを読み直してください。' : `購入できませんでした(${body.code || 'エラー'})。`);
         return;
       default:
         setMessage('購入できませんでした。');
@@ -112,14 +123,20 @@ export default function SpendPanel({ hasPending, pendingProduct }: { hasPending:
           </button>
         </p>
       ) : (
-        <p>
-          <button type="button" disabled={busy} onClick={() => buy('ta')}>
-            {NAMES.ta}
-          </button>{' '}
-          <button type="button" disabled={busy} onClick={() => buy('tb')}>
-            {NAMES.tb}
-          </button>
-        </p>
+        <>
+          <p>
+            <button type="button" disabled={busy} onClick={() => buy('ta')}>
+              {NAMES.ta}
+            </button>{' '}
+            価格: {prices.ta} G
+          </p>
+          <p>
+            <button type="button" disabled={busy} onClick={() => buy('tb')}>
+              {NAMES.tb}
+            </button>{' '}
+            価格: {prices.tb} G
+          </p>
+        </>
       )}
       <p>
         <small>おみくじは、その場で使い切る物(T-A)の例です。機能の解放は、後まで残る権利(T-B)の例で、取引の照会(照会 2)で確かめます。</small>

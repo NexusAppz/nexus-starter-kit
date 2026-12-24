@@ -10,7 +10,14 @@ export type SpendProductKey = 'ta' | 'tb';
 export interface SpendProduct {
   key: SpendProductKey;
   id: string;
-  price: number; // 消費 API の expectedAmount にだけ使う。画面には出さない(付録 A.0)
+  price: number; // ボタンの近くに出す価格と、消費 API の expectedAmount の両方に使う(同じ所から取る。付録 A.0)
+}
+
+// 画面(ボタンの近く)に出す価格。準備の要求が expectedAmount に入れる値(spendIntent)と、同じ price から取る(付録 A.0)
+export type SpendPrices = Record<SpendProductKey, number>;
+
+export function spendPrices(products: Record<SpendProductKey, SpendProduct>): SpendPrices {
+  return { ta: products.ta.price, tb: products.tb.price };
 }
 
 export function readSpendProducts(env: Env = process.env): Record<SpendProductKey, SpendProduct> | null {
@@ -106,6 +113,11 @@ export interface PendingSpend {
 
 export function pendingSpendData(p: PendingSpend): Record<string, string> {
   return { productId: p.productId, expectedAmount: String(p.expectedAmount), idempotencyKey: p.idempotencyKey };
+}
+
+// 準備の要求で置く購入の意図。expectedAmount は、画面に出した価格(spendPrices)と同じ price から取る(付録 A.0)
+export function spendIntent(product: SpendProduct, idempotencyKey: string): PendingSpend {
+  return { productId: product.id, expectedAmount: product.price, idempotencyKey };
 }
 
 export function parsePendingSpend(data: Record<string, string> | null): PendingSpend | null {

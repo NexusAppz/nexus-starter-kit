@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { PENDING_SPEND_COOKIE, TOKEN_COOKIE, openCookie, openTokenCookie } from '@/lib/nexus';
-import { parsePendingSpend, productKeyOf, readSpendProducts } from '@/lib/app';
+import { parsePendingSpend, productKeyOf, readSpendProducts, spendPrices } from '@/lib/app';
 import LoginForm from '@/components/LoginForm';
 import SpendPanel from '@/components/SpendPanel';
 
@@ -15,7 +15,7 @@ export default async function SpendPage() {
       <h1>消費 API で買う</h1>
       <p>
         <small>
-          消費 API では、NEXUS の確認画面は出ません。ボタンを押すと、すぐに支払います。価格は NEXUS の商品カタログで決まります。
+          消費 API では、NEXUS の確認画面は出ません。ボタンを押すと、すぐに支払います。ボタンの近くの価格は、このアプリのサーバーの設定から出し、同じ値を NEXUS に送ります。NEXUS の商品カタログの価格と違うときは、払われません。
           消費できるのは、Sandbox の許可リストで有効な人だけです。
         </small>
       </p>
@@ -27,7 +27,7 @@ export default async function SpendPage() {
           <LoginForm />
         </>
       ) : (
-        <SpendPanel hasPending={pending !== null} pendingProduct={pendingProduct} />
+        <SpendPanel hasPending={pending !== null} pendingProduct={pendingProduct} prices={spendPrices(products)} />
       )}
     </>
   );
