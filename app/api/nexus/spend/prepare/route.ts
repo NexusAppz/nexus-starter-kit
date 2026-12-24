@@ -7,6 +7,7 @@ import {
   pendingSpendData,
   readCookie,
   readSpendProducts,
+  spendIntent,
 } from '@/lib/app';
 
 // 準備の要求: 購入の意図と新しいキーを Cookie に置く。消費はまだ送らない(7.1 の 2 段)
@@ -26,7 +27,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     setCookie = sealCookie(
       PENDING_SPEND_COOKIE,
-      pendingSpendData({ productId: product.id, expectedAmount: product.price, idempotencyKey: newIdempotencyKey() }),
+      pendingSpendData(spendIntent(product, newIdempotencyKey())),
       PENDING_SPEND_MAX_AGE_SEC,
     );
   } catch {

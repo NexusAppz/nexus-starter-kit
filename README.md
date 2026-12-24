@@ -46,7 +46,10 @@ NEXUS に子アプリをつなぐためのサンプルです(NEXUS の **Sandbox
 
 1. 子アプリのページに、NEXUS のアカウント名・残高を出さない(子アプリのページは偽装できるため)。
 2. iframe の中では「連携中」を出さない(iframe の中では、ログインの状態が分からないため)。
-3. 購入のボタンに価格を書かない(価格は NEXUS の商品カタログで決まり、ずれることがあるため)。
+3. 消費 API の流れでは、購入のボタンの近くに価格を書く。書いた価格を、そのまま `expectedAmount` に入れて送る。表示の価格と送る値は、同じ所(このサンプルでは `SAMPLE_PRODUCT_*_PRICE`)から取る。
+   - 画面に出した価格と違う値を送ってはならない(NEXUS は、子アプリの画面の表示を確かめられないため)。
+   - NEXUS の商品カタログの価格とずれていれば、422 `price_mismatch` で払われない。このサンプルは「価格が変わりました。ページを読み直してください」と出す。
+   - 確認画面の流れ(`/buy`・`/no-server`)では、価格は NEXUS の確認画面に出る。
 
 ## 環境変数
 
@@ -65,7 +68,7 @@ NEXUS に子アプリをつなぐためのサンプルです(NEXUS の **Sandbox
 | `SAMPLE_CHECKOUT_PRODUCT_ID` | 確認画面の商品(応援) |
 | `NO_SERVER_CHECKOUT_RETURN_URI` | 確認画面の戻り先(サーバーなし。このアプリの `/no-server`) |
 
-- 価格は、消費 API の要求(`expectedAmount`)にだけ使い、画面には出しません。
+- 価格(`SAMPLE_PRODUCT_*_PRICE`)は、消費 API の画面のボタンの近くに出し、同じ値を消費 API の要求の `expectedAmount` に入れます。NEXUS の商品カタログの価格と合わせてください(違うと `price_mismatch` で払われません)。
 - `NO_SERVER_CHECKOUT_RETURN_URI` があると、`npm run build` の前に `public/no-server/checkout.js` を作ります。このファイルは公開されるため、ここに入るのは公開してよい値(基底の URL・登録の識別子・戻り先)だけです。
 
 ## 動かす
